@@ -1,6 +1,35 @@
-# Rewrite URL sạch
-RewriteEngine On
-RewriteCond %{REQUEST_FILENAME} !-f
-RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule ^(.*)$ index.php?url=$1 [QSA,L]
+# ============================================================================
+# LMS PROJECT - PUBLIC .HTACCESS (Document Root Rewrite & Security)
+# ============================================================================
 
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Hỗ trợ truyền Authorization Header (Bearer Token) vào PHP
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # 1. Chặn truy cập trực tiếp vào .env, /api/Core, /app/Core, /database, /config
+    RewriteRule ^(\.env(\..*)?|api/Core(/.*)?|app/Core(/.*)?|database(/.*)?|config(/.*)?)$ - [F,L,NC]
+
+    # 2. Điều hướng mọi request /api/v1/* về api/index.php
+    RewriteRule ^api/v1/?(.*)$ ../api/index.php?url=$1 [QSA,L]
+
+    # 3. Điều hướng các request khác về Front Controller (public/index.php)
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^(.*)$ index.php?url=$1 [QSA,L]
+</IfModule>
+
+# Bảo vệ bổ sung cấp độ File đối với .env, .git và các file kịch bản .sql
+<FilesMatch "^(\.env.*|\.git.*|.*\.sql)$">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
