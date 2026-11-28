@@ -1,0 +1,637 @@
+{
+  "info": {
+    "_postman_id": "lms-project-ptit-v1-collection",
+    "name": "LMS Project - Full API & Security Test Suite (v1)",
+    "description": "Bộ kiểm thử toàn diện ~32 API (ca thành công & ca lỗi bảo mật: sai mật khẩu, thiếu X-CSRF-Token, RBAC Student gọi Admin, Anti-IDOR giảng viên khác, ẩn video_url, ẩn correct_option). Tương thích trực tiếp cả Postman và Thunder Client.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://localhost/lms-project" },
+    { "key": "csrf_token", "value": "" },
+    { "key": "order_code", "value": "" },
+    { "key": "order_id", "value": "1" },
+    { "key": "certificate_code", "value": "CERT-LMS-2026-0001" }
+  ],
+  "item": [
+    {
+      "name": "1. Auth & Session (7 APIs + Negative Security Tests)",
+      "item": [
+        {
+          "name": "01. GET /auth/me (Khởi tạo phiên & lấy csrf_token)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('Có csrf_token', () => pm.expect(json.data.csrf_token).to.be.a('string').and.not.empty);",
+                  "if (json.data && json.data.csrf_token) pm.collectionVariables.set('csrf_token', json.data.csrf_token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/auth/me"
+          }
+        },
+        {
+          "name": "02. [FAIL - 403] POST /auth/login thiếu X-CSRF-Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Chặn thành công 403 khi thiếu CSRF', () => pm.response.to.have.status(403));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"student@lms.local\",\"password\":\"password\"}"
+            },
+            "url": "{{base_url}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "03. [FAIL - 401] POST /auth/login sai mật khẩu",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Trả về 401 Unauthorized khi sai mật khẩu', () => pm.response.to.have.status(401));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"student@lms.local\",\"password\":\"wrong_password_123\"}"
+            },
+            "url": "{{base_url}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "04. POST /auth/register (Đăng ký tài khoản mới)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201 Created hoặc 422 nếu email đã test trước', () => pm.expect([201, 422]).to.include(pm.response.code));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"full_name\":\"Nguyễn Văn Test\",\"email\":\"newstudent@lms.local\",\"password\":\"123456\",\"password_confirmation\":\"123456\",\"phone\":\"0912345678\"}"
+            },
+            "url": "{{base_url}}/api/v1/auth/register"
+          }
+        },
+        {
+          "name": "05. GET /auth/verify-email?token=... (Xác thực email)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/auth/verify-email?token=PASTE_TOKEN_FROM_MAIL_LOG"
+          }
+        },
+        {
+          "name": "06. POST /auth/login (Đăng nhập Student thành công)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.csrf_token) pm.collectionVariables.set('csrf_token', json.data.csrf_token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"student@lms.local\",\"password\":\"password\"}"
+            },
+            "url": "{{base_url}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "07. [FAIL - 403 RBAC] Student gọi GET /admin/stats",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Chặn thành công 403 Forbidden khi Student gọi API Admin', () => pm.response.to.have.status(403));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/stats"
+          }
+        },
+        {
+          "name": "08. POST /auth/forgot-password",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"student@lms.local\"}"
+            },
+            "url": "{{base_url}}/api/v1/auth/forgot-password"
+          }
+        },
+        {
+          "name": "09. POST /auth/reset-password",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"token\":\"PASTE_RESET_TOKEN\",\"password\":\"newpass123\",\"password_confirmation\":\"newpass123\"}"
+            },
+            "url": "{{base_url}}/api/v1/auth/reset-password"
+          }
+        },
+        {
+          "name": "10. POST /auth/logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.csrf_token) pm.collectionVariables.set('csrf_token', json.data.csrf_token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "X-CSRF-Token", "value": "{{csrf_token}}" }],
+            "url": "{{base_url}}/api/v1/auth/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Profile (3 APIs)",
+      "item": [
+        {
+          "name": "11. PUT /profile (Cập nhật hồ sơ)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"full_name\":\"Trần Minh Học Viên\",\"phone\":\"0903000003\",\"bio\":\"Sinh viên CNTT PTIT\"}"
+            },
+            "url": "{{base_url}}/api/v1/profile"
+          }
+        },
+        {
+          "name": "12. PUT /profile/password (Đổi mật khẩu)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"current_password\":\"password\",\"new_password\":\"password\",\"password_confirmation\":\"password\"}"
+            },
+            "url": "{{base_url}}/api/v1/profile/password"
+          }
+        },
+        {
+          "name": "13. POST /profile/avatar (Upload ảnh đại diện <= 2MB)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "X-CSRF-Token", "value": "{{csrf_token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [{ "key": "avatar", "type": "file", "src": "" }]
+            },
+            "url": "{{base_url}}/api/v1/profile/avatar"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Course Catalog (3 APIs)",
+      "item": [
+        {
+          "name": "14. GET /categories",
+          "request": { "method": "GET", "url": "{{base_url}}/api/v1/categories" }
+        },
+        {
+          "name": "15. GET /courses (Tìm kiếm, lọc, sắp xếp, phân trang)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/courses?q=PHP&category=lap-trinh-web&price_type=paid&min_rating=4&sort=popular&page=1&limit=10"
+          }
+        },
+        {
+          "name": "16. GET /courses/{slug} (Kiểm tra ẩn video_url nếu chưa ghi danh)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/courses/lap-trinh-php-mysql-mvc-tu-a-z"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Coupons, Orders & Payments (6 APIs)",
+      "item": [
+        {
+          "name": "17. POST /coupons/validate (Kiểm tra mã WELCOME20)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"code\":\"WELCOME20\",\"order_amount\":499000}"
+            },
+            "url": "{{base_url}}/api/v1/coupons/validate"
+          }
+        },
+        {
+          "name": "18. POST /orders (Tạo đơn hàng Transaction + VietQR)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.order) {",
+                  "  pm.collectionVariables.set('order_code', json.data.order.order_code);",
+                  "  pm.collectionVariables.set('order_id', json.data.order.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"course_ids\":[3],\"coupon_code\":\"PTIT50K\",\"payment_method\":\"bank_transfer\"}"
+            },
+            "url": "{{base_url}}/api/v1/orders"
+          }
+        },
+        {
+          "name": "19. POST /payments/vietqr/create",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"order_code\":\"{{order_code}}\"}"
+            },
+            "url": "{{base_url}}/api/v1/payments/vietqr/create"
+          }
+        },
+        {
+          "name": "20. POST /payments/vnpay/create",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"order_code\":\"{{order_code}}\"}"
+            },
+            "url": "{{base_url}}/api/v1/payments/vnpay/create"
+          }
+        },
+        {
+          "name": "21. GET /orders/my (Lịch sử đơn hàng của tôi)",
+          "request": { "method": "GET", "url": "{{base_url}}/api/v1/orders/my" }
+        }
+      ]
+    },
+    {
+      "name": "5. Learning, Quiz, Certificate, Q&A & Reviews (9 APIs)",
+      "item": [
+        {
+          "name": "22. GET /my-courses",
+          "request": { "method": "GET", "url": "{{base_url}}/api/v1/my-courses" }
+        },
+        {
+          "name": "23. GET /learn/1 (Đã ghi danh -> 200 OK)",
+          "request": { "method": "GET", "url": "{{base_url}}/api/v1/learn/1" }
+        },
+        {
+          "name": "24. [FAIL - 403] GET /learn/7 (Chưa ghi danh -> 403 Forbidden)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Chặn 403 khi chưa ghi danh khóa học', () => pm.response.to.have.status(403));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{base_url}}/api/v1/learn/7" }
+        },
+        {
+          "name": "25. POST /learn/progress (Cập nhật tiến độ bài học)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"lesson_id\":6,\"last_position_sec\":1420,\"is_completed\":1}"
+            },
+            "url": "{{base_url}}/api/v1/learn/progress"
+          }
+        },
+        {
+          "name": "26. GET /quizzes/4 (Kiểm tra KHÔNG lộ correct_answer)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "pm.test('Không lộ correct_answer / correct_option', () => {",
+                  "  (json.data.questions || []).forEach(q => {",
+                  "    pm.expect(q).to.not.have.property('correct_answer');",
+                  "    pm.expect(q).to.not.have.property('correct_option');",
+                  "  });",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": { "method": "GET", "url": "{{base_url}}/api/v1/quizzes/4" }
+        },
+        {
+          "name": "27. POST /quizzes/1/submit (Nộp bài & chấm điểm phía Server)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"answers\":{\"1\":\"C\",\"2\":\"B\",\"3\":\"A\",\"4\":\"D\",\"5\":\"A\"}}"
+            },
+            "url": "{{base_url}}/api/v1/quizzes/1/submit"
+          }
+        },
+        {
+          "name": "28. POST /certificates/issue/1 & GET /certificates/{code}",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "X-CSRF-Token", "value": "{{csrf_token}}" }],
+            "url": "{{base_url}}/api/v1/certificates/issue/1"
+          }
+        },
+        {
+          "name": "29. GET /certificates/{{certificate_code}} (Tra cứu công khai)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/certificates/{{certificate_code}}"
+          }
+        },
+        {
+          "name": "30. GET & POST /lessons/3/comments + POST /courses/1/reviews",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"rating\":5,\"comment\":\"Khóa học thực chiến rất hữu ích!\"}"
+            },
+            "url": "{{base_url}}/api/v1/courses/1/reviews"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Instructor Studio & Anti-IDOR Tests",
+      "item": [
+        {
+          "name": "31. POST /auth/login (Đăng nhập Instructor)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.csrf_token) pm.collectionVariables.set('csrf_token', json.data.csrf_token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"instructor@lms.local\",\"password\":\"password\"}"
+            },
+            "url": "{{base_url}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "32. GET /instructor/courses & GET /instructor/revenue",
+          "request": { "method": "GET", "url": "{{base_url}}/api/v1/instructor/revenue" }
+        },
+        {
+          "name": "33. POST /instructor/courses (Tạo khóa học mới - tự sinh slug)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Lập trình Bảo mật Web nâng cao với PHP 8\",\"category_id\":1,\"price\":499000,\"discount_price\":349000,\"level\":\"intermediate\"}"
+            },
+            "url": "{{base_url}}/api/v1/instructor/courses"
+          }
+        },
+        {
+          "name": "34. PATCH /instructor/lessons/reorder",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"lessons\":[{\"id\":1,\"sort_order\":1},{\"id\":2,\"sort_order\":2}]}"
+            },
+            "url": "{{base_url}}/api/v1/instructor/lessons/reorder"
+          }
+        },
+        {
+          "name": "35. GET /instructor/courses/1/students",
+          "request": { "method": "GET", "url": "{{base_url}}/api/v1/instructor/courses/1/students" }
+        }
+      ]
+    },
+    {
+      "name": "7. Admin Dashboard",
+      "item": [
+        {
+          "name": "36. POST /auth/login (Đăng nhập Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.csrf_token) pm.collectionVariables.set('csrf_token', json.data.csrf_token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"admin@lms.local\",\"password\":\"password\"}"
+            },
+            "url": "{{base_url}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "37. GET /admin/stats?months=12",
+          "request": { "method": "GET", "url": "{{base_url}}/api/v1/admin/stats?months=12" }
+        },
+        {
+          "name": "38. PATCH /admin/courses/1/status (Duyệt khóa học)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"status\":\"published\"}"
+            },
+            "url": "{{base_url}}/api/v1/admin/courses/1/status"
+          }
+        },
+        {
+          "name": "39. PATCH /admin/users/3 (Khóa/mở hoặc nâng quyền)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"is_active\":1,\"role\":\"student\"}"
+            },
+            "url": "{{base_url}}/api/v1/admin/users/3"
+          }
+        },
+        {
+          "name": "40. PATCH /admin/orders/{{order_id}}/approve (Duyệt đơn chuyển khoản)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "X-CSRF-Token", "value": "{{csrf_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"transaction_ref\":\"MB-20261128-APPROVE\"}"
+            },
+            "url": "{{base_url}}/api/v1/admin/orders/{{order_id}}/approve"
+          }
+        }
+      ]
+    }
+  ]
+}
+

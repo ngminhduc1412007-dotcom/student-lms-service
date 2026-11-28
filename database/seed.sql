@@ -283,7 +283,7 @@ INSERT INTO `orders` (
 ) VALUES
 (1, 'ORD-20261127-0001', 3, 1, 698000.00, 139600.00, 558400.00, 'vnpay', 'paid', 'VNP14253698', NOW());
 
-INSERT INTO `order_items` (`id`, `order_id`, `course_id`, `price`) VALUES
+INSERT INTO `order_items` (`id`, `order_id`, `course_id`, `price_at_purchase`) VALUES
 (1, 1, 1, 399000.00),
 (2, 1, 2, 299000.00);
 

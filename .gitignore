@@ -13,6 +13,7 @@ storage/uploads/*
 !storage/uploads/.htaccess
 storage/logs/*
 !storage/logs/.gitkeep
+!storage/logs/.htaccess
 
 # ==========================================
 # THƯ VIỆN BÊN THỨ BA (COMPOSER / NODE)
