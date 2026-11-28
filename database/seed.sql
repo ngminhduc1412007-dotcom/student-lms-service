@@ -10,23 +10,40 @@ SET FOREIGN_KEY_CHECKS = 0;
 
 USE `lms_project`;
 
--- Làm sạch dữ liệu cũ trước khi seed
-TRUNCATE TABLE `order_items`;
-TRUNCATE TABLE `orders`;
-TRUNCATE TABLE `coupons`;
-TRUNCATE TABLE `certificates`;
-TRUNCATE TABLE `quiz_attempts`;
-TRUNCATE TABLE `quiz_questions`;
-TRUNCATE TABLE `quizzes`;
-TRUNCATE TABLE `lesson_comments`;
-TRUNCATE TABLE `reviews`;
-TRUNCATE TABLE `lesson_progress`;
-TRUNCATE TABLE `enrollments`;
-TRUNCATE TABLE `lessons`;
-TRUNCATE TABLE `sections`;
-TRUNCATE TABLE `courses`;
-TRUNCATE TABLE `categories`;
-TRUNCATE TABLE `users`;
+-- Làm sạch dữ liệu cũ trước khi seed (dùng DELETE + RESET AUTO_INCREMENT để tương thích 100% phpMyAdmin, tránh lỗi #1701)
+DELETE FROM `order_items`;
+DELETE FROM `orders`;
+DELETE FROM `coupons`;
+DELETE FROM `certificates`;
+DELETE FROM `quiz_attempts`;
+DELETE FROM `quiz_questions`;
+DELETE FROM `quizzes`;
+DELETE FROM `lesson_comments`;
+DELETE FROM `reviews`;
+DELETE FROM `lesson_progress`;
+DELETE FROM `enrollments`;
+DELETE FROM `lessons`;
+DELETE FROM `sections`;
+DELETE FROM `courses`;
+DELETE FROM `categories`;
+DELETE FROM `users`;
+
+ALTER TABLE `order_items` AUTO_INCREMENT = 1;
+ALTER TABLE `orders` AUTO_INCREMENT = 1;
+ALTER TABLE `coupons` AUTO_INCREMENT = 1;
+ALTER TABLE `certificates` AUTO_INCREMENT = 1;
+ALTER TABLE `quiz_attempts` AUTO_INCREMENT = 1;
+ALTER TABLE `quiz_questions` AUTO_INCREMENT = 1;
+ALTER TABLE `quizzes` AUTO_INCREMENT = 1;
+ALTER TABLE `lesson_comments` AUTO_INCREMENT = 1;
+ALTER TABLE `reviews` AUTO_INCREMENT = 1;
+ALTER TABLE `lesson_progress` AUTO_INCREMENT = 1;
+ALTER TABLE `enrollments` AUTO_INCREMENT = 1;
+ALTER TABLE `lessons` AUTO_INCREMENT = 1;
+ALTER TABLE `sections` AUTO_INCREMENT = 1;
+ALTER TABLE `courses` AUTO_INCREMENT = 1;
+ALTER TABLE `categories` AUTO_INCREMENT = 1;
+ALTER TABLE `users` AUTO_INCREMENT = 1;
 
 -- ----------------------------------------------------------------------------
 -- 1. SEED USERS (3 tài khoản: Admin, Instructor, Student)
