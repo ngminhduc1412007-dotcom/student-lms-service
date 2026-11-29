@@ -30,6 +30,14 @@ require_once dirname(__DIR__) . '/app/Core/Csrf.php';
 Auth::initSession();
 Csrf::getToken();
 
+// Phục vụ giao diện Frontend SPA (public/index.html)
+$indexHtml = __DIR__ . '/index.html';
+if (is_file($indexHtml)) {
+    header('Content-Type: text/html; charset=utf-8');
+    readfile($indexHtml);
+    exit;
+}
+
 // Render giao diện LearnSpace sau khi khởi tạo PHP Session và CSRF.
 // API requests đã được xử lý và exit ở phía trên.
 $frontendFile = __DIR__ . '/index.html';

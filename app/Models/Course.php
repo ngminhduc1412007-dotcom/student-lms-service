@@ -23,12 +23,13 @@ class Course
         $where  = ["c.`status` = 'published'"];
         $params = [];
 
-        // 1. Lọc theo từ khóa q (tìm trong title, short_description, description)
+        // 1. Lọc theo từ khóa q (tìm trong title, slug, short_description, description)
         $q = trim((string) ($filters['q'] ?? ''));
         if ($q !== '') {
-            $where[]            = '(c.`title` LIKE :q_title OR c.`short_description` LIKE :q_short OR c.`description` LIKE :q_desc)';
+            $where[]            = '(c.`title` LIKE :q_title OR c.`slug` LIKE :q_slug OR c.`short_description` LIKE :q_short OR c.`description` LIKE :q_desc)';
             $keyword            = '%' . $q . '%';
             $params['q_title']  = $keyword;
+            $params['q_slug']   = $keyword;
             $params['q_short']  = $keyword;
             $params['q_desc']   = $keyword;
         }
