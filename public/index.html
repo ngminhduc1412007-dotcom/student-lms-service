@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#101a35" />
+  <title>LearnSpace — Nền tảng học trực tuyến</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./assets/styles.css" />
+  <script src="./assets/config.js"></script>
+  <script defer src="./assets/app.js"></script>
+</head>
+<body>
+  <div id="toast-root" aria-live="polite"></div>
+  <header class="topbar">
+    <a class="brand" href="#home" aria-label="LearnSpace trang chủ"><span class="brand-mark">L</span><span>learn<span class="brand-light">space</span></span></a>
+    <nav class="main-nav" id="main-nav">
+      <a href="#home" data-nav="home">Khám phá</a>
+      <a href="#my-learning" data-nav="my-learning">Khóa học của tôi</a>
+      <a href="#instructor" data-nav="instructor" class="role-link">Giảng dạy</a>
+      <a href="#admin" data-nav="admin" class="role-link">Quản trị</a>
+    </nav>
+    <div class="top-actions" id="top-actions"><button class="btn btn-ghost" data-action="login">Đăng nhập</button><button class="btn btn-primary" data-action="register">Tạo tài khoản</button></div>
+    <button class="mobile-menu" id="mobile-menu" aria-label="Mở menu">☰</button>
+  </header>
+  <main id="app" class="app-shell"><div class="loading-screen"><span class="loader"></span><p>Đang khởi tạo LearnSpace...</p></div></main>
+  <footer class="site-footer"><div class="footer-brand"><span class="brand-mark">L</span><b>learnspace</b></div><p>Học điều mới mỗi ngày. Xây dựng tương lai theo cách của bạn.</p><span>© 2026 LearnSpace · Nền tảng học tập trực tuyến</span></footer>
+  <div id="modal-root"></div>
+</body>
+</html>

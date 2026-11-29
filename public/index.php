@@ -29,3 +29,14 @@ require_once dirname(__DIR__) . '/app/Core/Csrf.php';
 
 Auth::initSession();
 Csrf::getToken();
+
+// Render giao diện LearnSpace sau khi khởi tạo PHP Session và CSRF.
+// API requests đã được xử lý và exit ở phía trên.
+$frontendFile = __DIR__ . '/index.html';
+if (is_file($frontendFile)) {
+    readfile($frontendFile);
+    exit;
+}
+
+http_response_code(404);
+echo 'Frontend chưa được cài đặt.';
