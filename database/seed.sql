@@ -56,14 +56,15 @@ INSERT INTO `users` (`id`, `full_name`, `email`, `password_hash`, `phone`, `avat
 (3, 'Trần Minh Học Viên', 'student@lms.local', '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', '0903000003', '/assets/img/avatars/student.png', 'Sinh viên ngành Công nghệ thông tin yêu thích lập trình Web và AI.', 'student', 'active', 1, NOW());
 
 -- ----------------------------------------------------------------------------
--- 2. SEED CATEGORIES (5 danh mục)
+-- 2. SEED CATEGORIES (6 danh mục)
 -- ----------------------------------------------------------------------------
 INSERT INTO `categories` (`id`, `parent_id`, `name`, `slug`, `description`, `icon`, `status`) VALUES
 (1, NULL, 'Lập trình Web', 'lap-trinh-web', 'Các khóa học phát triển Web Front-end, Back-end và Full-stack thực chiến.', 'fa-code', 'active'),
 (2, NULL, 'Khoa học Dữ liệu & AI', 'khoa-hoc-du-lieu-ai', 'Phân tích dữ liệu, Machine Learning và Trí tuệ nhân tạo với Python.', 'fa-brain', 'active'),
 (3, NULL, 'Phát triển Di động', 'phat-trien-di-dong', 'Xây dựng ứng dụng iOS và Android đa nền tảng với Flutter và React Native.', 'fa-mobile-screen', 'active'),
 (4, NULL, 'Thiết kế UI/UX', 'thiet-ke-ui-ux', 'Tư duy thiết kế sản phẩm số, Wireframe, Prototype với Figma.', 'fa-pen-nib', 'active'),
-(5, NULL, 'DevOps & Cloud', 'devops-cloud', 'Triển khai hệ thống, Docker, CI/CD, Linux Server và Điện toán đám mây.', 'fa-cloud', 'active');
+(5, NULL, 'DevOps & Cloud', 'devops-cloud', 'Triển khai hệ thống, Docker, CI/CD, Linux Server và Điện toán đám mây.', 'fa-cloud', 'active'),
+(6, NULL, 'Kiến thức nền tảng', 'kien-thuc-nen-tang', 'Cấu trúc dữ liệu & giải thuật, Cơ sở dữ liệu, Mạng máy tính và Hệ điều hành.', 'fa-book', 'active');
 
 -- ----------------------------------------------------------------------------
 -- 3. SEED COURSES (7 khóa học)
